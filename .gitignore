@@ -1,0 +1,25 @@
+# Python & virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment variables & secrets (NEVER commit!)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Runtime data & local vector DB
+data/uploads/*
+data/chroma/*
+data/faiss/*
+!data/.gitkeep
+
+# OS & editor files
+.DS_Store
+.vscode/
+.idea/
+*.log

@@ -4,7 +4,7 @@ A cloud-deployed **RAG (Retrieval-Augmented Generation)** Document Q&A app built
 
 ## Roadmap
 - [x] **Phase 1:** Clean Python + FastAPI backend skeleton, PDF upload validation, local storage layer, and pytest tests
-- [ ] **Phase 2:** PDF text extraction, chunking, embeddings, Vector DB (Chroma/FAISS), and RAG Q&A with page citations
+- [x] **Phase 2:** PDF text extraction, chunking, embeddings, Vector DB (Chroma/FAISS), and RAG Q&A with page citations
 - [ ] **Phase 3:** Minimal React frontend + RAG evaluation script (`eval.py`) & structured logging
 - [ ] **Phase 4:** Docker & Docker Compose (multi-stage build, volumes, `.env`)
 - [ ] **Phase 5:** Swap local storage for private **AWS S3** (`boto3` + IAM Role)

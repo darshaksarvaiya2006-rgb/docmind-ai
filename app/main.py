@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import documents
+from app.routers import chat, documents
 from app.schemas import HealthResponse
 
 app = FastAPI(
@@ -38,3 +38,4 @@ def health_check() -> HealthResponse:
 
 
 app.include_router(documents.router)
+app.include_router(chat.router)

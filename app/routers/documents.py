@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
 from app.config import settings
 from app.schemas import DeleteDocumentResponse, DocumentListResponse, DocumentMetadata
-from app.services.storage import LocalStorageService
+from app.services.storage import LocalStorageService, S3StorageService, StorageService
 
 router = APIRouter(prefix="/api/v1/documents", tags=["documents"])
 
@@ -12,8 +12,13 @@ router = APIRouter(prefix="/api/v1/documents", tags=["documents"])
 PDF_MAGIC_BYTES = b"%PDF-"
 
 
-def get_storage() -> LocalStorageService:
-    """Dependency provider — easy to override in tests and swap to S3 later."""
+def get_storage() -> StorageService:
+    """Use private AWS S3 when S3_BUCKET_NAME is set, else local disk."""
+    if settings.s3_bucket_name:
+        return S3StorageService(
+            bucket_name=settings.s3_bucket_name,
+            region=settings.aws_region,
+        )
     return LocalStorageService(settings.upload_dir)
 
 
@@ -25,7 +30,7 @@ def get_storage() -> LocalStorageService:
 )
 async def upload_document(
     file: UploadFile = File(...),
-    storage: LocalStorageService = Depends(get_storage),
+    storage: StorageService = Depends(get_storage),
 ) -> DocumentMetadata:
     filename = file.filename or ""
     if not filename.lower().endswith(".pdf"):
@@ -66,7 +71,7 @@ async def upload_document(
     summary="List uploaded documents",
 )
 def list_documents(
-    storage: LocalStorageService = Depends(get_storage),
+    storage: StorageService = Depends(get_storage),
 ) -> DocumentListResponse:
     docs = storage.list_documents()
     return DocumentListResponse(count=len(docs), documents=docs)
@@ -79,7 +84,7 @@ def list_documents(
 )
 def get_document(
     doc_id: str,
-    storage: LocalStorageService = Depends(get_storage),
+    storage: StorageService = Depends(get_storage),
 ) -> DocumentMetadata:
     doc = storage.get_document(doc_id)
     if not doc:
@@ -97,7 +102,7 @@ def get_document(
 )
 def delete_document(
     doc_id: str,
-    storage: LocalStorageService = Depends(get_storage),
+    storage: StorageService = Depends(get_storage),
 ) -> DeleteDocumentResponse:
     deleted = storage.delete_document(doc_id)
     if not deleted:

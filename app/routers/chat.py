@@ -1,5 +1,8 @@
 """Endpoints to index an uploaded PDF and ask grounded RAG questions."""
 
+from pathlib import Path
+import tempfile
+
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.config import settings
@@ -7,14 +10,14 @@ from app.routers.documents import get_storage
 from app.schemas import AskRequest, AskResponse, CitationItem, IndexDocumentResponse
 from app.services.llm_client import LLMClient
 from app.services.rag import RAGService
-from app.services.storage import LocalStorageService
+from app.services.storage import StorageService
 from app.services.vector_store import VectorStore
 
 router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
 
 
 def get_rag_service() -> RAGService:
-    """Dependency provider — makes mocking Gemini easy in automated tests."""
+    """Dependency provider — makes mocking LLM/embeddings easy in automated tests."""
     vector_store = VectorStore(
         index_dir=settings.index_dir,
         api_key=settings.embedding_api_key,
@@ -36,7 +39,7 @@ def get_rag_service() -> RAGService:
 )
 def index_document(
     doc_id: str,
-    storage: LocalStorageService = Depends(get_storage),
+    storage: StorageService = Depends(get_storage),
     rag: RAGService = Depends(get_rag_service),
 ) -> IndexDocumentResponse:
     doc = storage.get_document(doc_id)
@@ -46,15 +49,18 @@ def index_document(
             detail=f"Document '{doc_id}' not found.",
         )
 
-    pdf_path = storage.upload_dir / doc.stored_name
-    if not pdf_path.exists():
+    pdf_bytes = storage.get_pdf_bytes(doc_id)
+    if pdf_bytes is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"PDF file for '{doc_id}' is missing from storage.",
         )
 
     try:
-        chunk_count = rag.index_document(doc_id=doc_id, pdf_path=pdf_path)
+        with tempfile.NamedTemporaryFile(suffix=".pdf") as tmp:
+            tmp.write(pdf_bytes)
+            tmp.flush()
+            chunk_count = rag.index_document(doc_id=doc_id, pdf_path=Path(tmp.name))
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

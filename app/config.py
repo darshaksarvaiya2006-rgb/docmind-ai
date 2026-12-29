@@ -31,6 +31,10 @@ class Settings:
     )
     embedding_model: str = os.getenv("EMBEDDING_MODEL", "jina-embeddings-v3")
 
+# AWS S3 storage (leave S3_BUCKET_NAME blank to use local disk)
+    aws_region: str = os.getenv("AWS_REGION", "ap-south-1")
+    s3_bucket_name: str = os.getenv("S3_BUCKET_NAME", "")
+
     @property
     def max_upload_size_bytes(self) -> int:
         return self.max_upload_size_mb * 1024 * 1024
